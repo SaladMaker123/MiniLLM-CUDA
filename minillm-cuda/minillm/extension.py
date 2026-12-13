@@ -38,6 +38,16 @@ SOURCES = [
     ROOT_DIR / "operators/softmax/softmax_v7.cu",
     ROOT_DIR / "operators/softmax/softmax_final.cu",
     ROOT_DIR / "operators/prefill_attention/prefill_attention_v0.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v0.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v1.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v2.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v3.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v4.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v5.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v6.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_v7.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_tune.cu",
+    ROOT_DIR / "operators/decode_attention/decode_attention_final.cu",
     ROOT_DIR / "operators/prefill_attention/prefill_attention_v1.cu",
     ROOT_DIR / "operators/prefill_attention/prefill_attention_v2.cu",
     ROOT_DIR / "operators/prefill_attention/prefill_attention_v3.cu",
@@ -423,3 +433,57 @@ def prefill_attention_final(Q, K, V, causal=True):
     return get_extension().prefill_attention_final(
         Q, K, V, causal
     )
+
+
+def decode_attention_v0(Q, K, V):
+    return get_extension().decode_attention_v0(Q, K, V)
+
+
+def decode_attention_v1(Q, K, V):
+    return get_extension().decode_attention_v1(Q, K, V)
+
+
+def decode_attention_v2(Q, K, V):
+    return get_extension().decode_attention_v2(Q, K, V)
+
+
+def decode_attention_v3(Q, K, V):
+    return get_extension().decode_attention_v3(Q, K, V)
+
+
+def decode_attention_v4(Q, K, V):
+    return get_extension().decode_attention_v4(Q, K, V)
+
+
+def decode_attention_v5(Q, K, V):
+    return get_extension().decode_attention_v5(Q, K, V)
+
+
+def decode_attention_v6(Q, K, V):
+    return get_extension().decode_attention_v6(Q, K, V)
+
+
+def decode_attention_v7(Q, K, V):
+    return get_extension().decode_attention_v7(Q, K, V)
+
+
+def decode_attention_tune(
+    Q,
+    K,
+    V,
+    split_kv=64,
+    reduce_block_size=256,
+    tile_aligned=False,
+):
+    return get_extension().decode_attention_tune(
+        Q,
+        K,
+        V,
+        split_kv,
+        reduce_block_size,
+        tile_aligned,
+    )
+
+
+def decode_attention_final(Q, K, V):
+    return get_extension().decode_attention_final(Q, K, V)

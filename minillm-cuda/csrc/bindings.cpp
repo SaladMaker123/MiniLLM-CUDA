@@ -405,6 +405,38 @@ at::Tensor prefillAttentionFinal(
     bool causal
 );
 
+
+at::Tensor decodeAttentionV0(
+    at::Tensor Q,
+    at::Tensor K,
+    at::Tensor V
+);
+
+at::Tensor decodeAttentionV1(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionV2(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionV3(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionV4(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionV5(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionV6(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionV7(at::Tensor Q, at::Tensor K, at::Tensor V);
+
+at::Tensor decodeAttentionTune(
+    at::Tensor Q,
+    at::Tensor K,
+    at::Tensor V,
+    int64_t splitKV,
+    int64_t reduceBlockSize,
+    bool tileAligned
+);
+
+at::Tensor decodeAttentionFinal(at::Tensor Q, at::Tensor K, at::Tensor V);
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
 {
     m.def("vector_add", &vectorAdd, "CUDA Vector Add");
@@ -453,6 +485,16 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
     m.def("gemm_split_tune", &gemmSplitTune);
     m.def("gemm_final", &gemmFinal);
     m.def("prefill_attention_v0", &prefillAttentionV0);
+    m.def("decode_attention_v0", &decodeAttentionV0);
+    m.def("decode_attention_v1", &decodeAttentionV1);
+    m.def("decode_attention_v2", &decodeAttentionV2);
+    m.def("decode_attention_v3", &decodeAttentionV3);
+    m.def("decode_attention_v4", &decodeAttentionV4);
+    m.def("decode_attention_v5", &decodeAttentionV5);
+    m.def("decode_attention_v6", &decodeAttentionV6);
+    m.def("decode_attention_v7", &decodeAttentionV7);
+    m.def("decode_attention_tune", &decodeAttentionTune);
+    m.def("decode_attention_final", &decodeAttentionFinal);
     m.def("prefill_attention_v1", &prefillAttentionV1);
     m.def("prefill_attention_v2", &prefillAttentionV2);
     m.def("prefill_attention_v3", &prefillAttentionV3);
