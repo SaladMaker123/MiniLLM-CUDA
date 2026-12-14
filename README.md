@@ -123,24 +123,6 @@ Nsight Compute 分析到 Qwen2.5 完整模型推理集成的工程实践。
 
 峰值显存分配量与参考模型基本一致。
 
-### 端到端瓶颈优化
-
-通过 CUDA Event 模块级分析定位小 M GEMM 性能瓶颈。
-
-针对 Batch=4 Decode 的 Down Projection
-（M=4，N=896，K=4864），采用4次自研 GEMV 替代 GEMM。
-
-| 指标 | 优化前 | 优化后 |
-|---|---:|---:|
-| 独立算子耗时 | 45.295 μs | 33.743 μs |
-| TPOT | 3.961 ms | 3.675 ms |
-| 整体吞吐量 | 1009.06 tokens/s | 1086.93 tokens/s |
-
-最终端到端延迟降低 7.16%，吞吐量提升 7.72%。
-
-模块级 CUDA Event 测量包含可能的调度等待，
-不等同于纯 Kernel 执行时间。
-
 ## 6. 正确性验证
 
 - 与 PyTorch、cuBLAS、Hugging Face 参考实现进行数值对比。
