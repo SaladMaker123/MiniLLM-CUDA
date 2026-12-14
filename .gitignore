@@ -62,3 +62,7 @@ operators/gemm/task*/results/*-sass.txt
 # Prefill Attention experiment outputs
 /operators/prefill_attention/results/
 /prefill_attention_*.tar.gz
+
+# Generated experiment artifacts
+/results/
+/task*_results.tar.gz
