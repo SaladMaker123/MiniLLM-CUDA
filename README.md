@@ -54,8 +54,8 @@ Nsight Compute 分析到 Qwen2.5 完整模型推理集成的工程实践。
 | [RoPE](operators/rope/) | 相比 PyTorch 最高加速 13.570×，相比 FlashInfer 最高加速 1.624× |
 | [Softmax](operators/softmax/) | 相比 PyTorch 最高加速 1.276×，实测带宽 762.41 GB/s |
 | [GEMV](operators/gemv/) | 相比 cuBLAS 最高加速 1.941×，有效带宽 851.00 GB/s |
-| [GEMM](operators/gemm/inference/) | 相比 V0 最高加速 26.55×，最高吞吐率 82.49 TFLOPS |
-| [Prefill Attention](operators/prefill_attention/) | S=4096 时相比 V0 加速约 7.56× |
+| [GEMM](operators/gemm/inference/) | 35组矩阵形状的 Warm Event 性能中位数达到 cuBLAS 的 92.19%，最高吞吐率 82.49 TFLOPS |
+| [Prefill Attention](operators/prefill_attention/) | B=1、S=4096 时，Warm Graph 性能达到 FlashInfer Native 的 92.77% |
 | [Decode Attention](operators/decode_attention/) | 36组 Warm Graph 测试均快于 PyTorch SDPA，几何平均加速 1.63× |
 
 ### 重点优化成果
