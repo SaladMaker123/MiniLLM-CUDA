@@ -403,3 +403,103 @@ if(BUILD_TESTING)
         minillm_runtime
     )
 endif()
+
+# TASK018: Cached Decode Attention
+if(BUILD_TESTING)
+    add_executable(test_decode_cached
+        tests/test_decode_cached.cu
+    )
+
+    target_link_libraries(test_decode_cached PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME decode_cached_test
+        COMMAND test_decode_cached --full
+    )
+endif()
+
+# TASK018: Generation operators
+target_sources(minillm_runtime PRIVATE
+    src/operators/generation_ops.cu
+)
+
+if(BUILD_TESTING)
+    add_executable(test_generation_ops
+        tests/test_generation_ops.cu
+    )
+
+    target_link_libraries(test_generation_ops PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME generation_ops_test
+        COMMAND test_generation_ops --full
+    )
+endif()
+
+
+# TASK019: Linear
+target_sources(minillm_runtime PRIVATE
+    src/operators/linear.cpp
+)
+
+if(BUILD_TESTING)
+    add_executable(test_linear
+        tests/test_linear.cu
+    )
+
+    target_link_libraries(test_linear PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME linear_test
+        COMMAND test_linear --full
+    )
+endif()
+
+
+# TASK019: Decoder Layer Workspace
+target_sources(minillm_runtime PRIVATE
+    src/decoder_layer_workspace.cpp
+)
+
+if(BUILD_TESTING)
+    add_executable(test_decoder_layer_workspace
+        tests/test_decoder_layer_workspace.cu
+    )
+
+    target_link_libraries(
+        test_decoder_layer_workspace PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME decoder_layer_workspace_test
+        COMMAND test_decoder_layer_workspace --full
+    )
+endif()
+
+
+# TASK019: Decoder Layer Forward
+target_sources(minillm_runtime PRIVATE
+    src/decoder_layer.cpp
+)
+
+if(BUILD_TESTING)
+    add_executable(test_decoder_layer
+        tests/test_decoder_layer.cu
+    )
+
+    target_link_libraries(test_decoder_layer PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME decoder_layer_test
+        COMMAND test_decoder_layer --full
+    )
+endif()

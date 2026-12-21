@@ -97,6 +97,20 @@ void decodeAttention(
     const CudaContext& context
 );
 
+// 固定容量 KV Cache：
+// K、V 的 Shape 为 [B,H_KV,Capacity,D]
+// validSeqLen 为实际参与计算的序列长度
+void decodeAttentionCached(
+    const Tensor& Q,
+    const Tensor& K,
+    const Tensor& V,
+    Tensor& O,
+    int64_t validSeqLen,
+    Buffer& workspace,
+    const CudaContext& context
+);
+
+
 }  // namespace minillm::ops
 
 
@@ -147,3 +161,53 @@ void bhsdToBshd(
 );
 
 }  // namespace minillm::ops
+
+
+namespace minillm::ops {
+
+// TASK018: Generation operators
+
+// [B,S,H] -> [B,1,H]
+void lastToken(
+    const Tensor& input,
+    Tensor& output,
+    const CudaContext& context
+);
+
+// 查询 Argmax 临时显存需求
+std::size_t argmaxWorkspaceBytes(
+    int64_t B,
+    int64_t vocabSize
+);
+
+// [B,V] 或 [B,1,V] -> [B,1] INT64
+void argmax(
+    const Tensor& logits,
+    Tensor& ids,
+    Buffer& workspace,
+    const CudaContext& context
+);
+
+}  // namespace minillm::ops
+
+
+namespace minillm::ops {
+
+// TASK019: Linear
+
+std::size_t linearWorkspaceBytes(
+    int64_t M,
+    int64_t N,
+    int64_t K
+);
+
+void linear(
+    Tensor& X,
+    const Tensor& W,
+    const Tensor* bias,
+    Tensor& Y,
+    Buffer& workspace,
+    const CudaContext& context
+);
+
+} // namespace minillm::ops

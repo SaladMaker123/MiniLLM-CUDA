@@ -149,6 +149,7 @@ __global__ void decodeAttentionV2Kernel(
     int64_t H_Q,
     int64_t H_KV,
     int64_t S,
+    int64_t kvCapacity,
     int64_t GROUP_SIZE,
     float scale
 )
@@ -177,7 +178,7 @@ __global__ void decodeAttentionV2Kernel(
     // 第3步：计算全局内存偏移量
     // --------------------------------------------------------
     const int64_t qOffset = (batch * H_Q + qHead) * HEAD_DIM;
-    const int64_t kvOffset = (batch * H_KV + kvHead) * S * HEAD_DIM;
+    const int64_t kvOffset = (batch * H_KV + kvHead) * kvCapacity * HEAD_DIM;
     // --------------------------------------------------------
     // 第4步：加载当前 Q 行
     // --------------------------------------------------------
@@ -502,6 +503,7 @@ __global__ void decodeAttentionV3Kernel(
     int64_t H_Q,
     int64_t H_KV,
     int64_t S,
+    int64_t kvCapacity,
     int64_t GROUP_SIZE,
     float scale
 )
@@ -567,7 +569,7 @@ __global__ void decodeAttentionV3Kernel(
         (batch * H_Q + qHead) * HEAD_DIM;
 
     const int64_t kvOffset =
-        (batch * H_KV + kvHead) * S * HEAD_DIM;
+        (batch * H_KV + kvHead) * kvCapacity * HEAD_DIM;
 
     // --------------------------------------------------------
     // 第5步：加载当前 Q Head 的完整 Q 行
@@ -1145,6 +1147,7 @@ __global__ void decodeAttentionV6Kernel(
     int64_t H_Q,
     int64_t H_KV,
     int64_t S,
+    int64_t kvCapacity,
     int64_t GROUP_SIZE,
     int64_t groupsPerKV,
     float scale
@@ -1269,7 +1272,7 @@ __global__ void decodeAttentionV6Kernel(
     // --------------------------------------------------------
 
     const int64_t kvOffset =
-        (batch * H_KV + kvHead) * S * HEAD_DIM;
+        (batch * H_KV + kvHead) * kvCapacity * HEAD_DIM;
 
     // --------------------------------------------------------
     // 第5步：加载所有 Q Head
@@ -2233,6 +2236,7 @@ __global__ void decodeAttentionTuneKernel(
     int64_t H_Q,
     int64_t H_KV,
     int64_t S,
+    int64_t kvCapacity,
     int64_t GROUP_SIZE,
     int64_t groupsPerKV,
     float scale
@@ -2390,7 +2394,7 @@ __global__ void decodeAttentionTuneKernel(
     // --------------------------------------------------------
 
     const int64_t kvOffset =
-        (batch * H_KV + kvHead) * S * HEAD_DIM;
+        (batch * H_KV + kvHead) * kvCapacity * HEAD_DIM;
 
     // --------------------------------------------------------
     // 第5步：加载所有 Q Head
@@ -3439,6 +3443,7 @@ struct DecodeArgs
     int64_t H_Q;
     int64_t H_KV;
     int64_t S;
+    int64_t kvCapacity;
     int64_t groupSize;
 
     float scale;
@@ -3498,6 +3503,7 @@ void launchV2(
         a.H_Q,
         a.H_KV,
         a.S,
+        a.kvCapacity,
         a.groupSize,
         a.scale
     );
@@ -3534,6 +3540,7 @@ void launchV3(
         a.H_Q,
         a.H_KV,
         a.S,
+        a.kvCapacity,
         a.groupSize,
         a.scale
     );
@@ -3591,6 +3598,7 @@ void launchV6(
         a.H_Q,
         a.H_KV,
         a.S,
+        a.kvCapacity,
         a.groupSize,
         groupsPerKV,
         a.scale
@@ -3653,6 +3661,7 @@ void launchTuneImpl(
         a.H_Q,
         a.H_KV,
         a.S,
+        a.kvCapacity,
         a.groupSize,
         groupsPerKV,
         a.scale
@@ -3753,11 +3762,12 @@ std::size_t decodeAttentionWorkspaceBytes(
 }
 
 // 原生 Decode Attention 接口
-void decodeAttention(
+void decodeAttentionCached(
     const Tensor& Q,
     const Tensor& K,
     const Tensor& V,
     Tensor& O,
+    int64_t validSeqLen,
     Buffer& workspace,
     const CudaContext& context
 )
@@ -3821,7 +3831,14 @@ void decodeAttention(
     const int64_t B = Q.shape()[0];
     const int64_t H_Q = Q.shape()[1];
     const int64_t H_KV = K.shape()[1];
-    const int64_t S = K.shape()[2];
+    const int64_t kvCapacity = K.shape()[2];
+
+    const int64_t S = validSeqLen;
+
+    detail::require(
+        S > 0 && S <= kvCapacity,
+        "Invalid Decode KV valid length"
+    );
 
     const DecodePlan plan =
         makeDecodePlan(
@@ -3857,6 +3874,7 @@ void decodeAttention(
         H_Q,
         H_KV,
         S,
+        kvCapacity,
         H_Q / H_KV,
 
         1.0f / std::sqrt(
@@ -3902,6 +3920,30 @@ void decodeAttention(
                 "Invalid Decode Attention path"
             );
     }
+}
+
+
+// 兼容原有的紧凑 BHSD 布局
+void decodeAttention(
+    const Tensor& Q,
+    const Tensor& K,
+    const Tensor& V,
+    Tensor& O,
+    Buffer& workspace,
+    const CudaContext& context
+)
+{
+    detail::require(
+        K.ndim() == 4,
+        "Expected BHSD tensors"
+    );
+
+    decodeAttentionCached(
+        Q, K, V, O,
+        K.shape()[2],
+        workspace,
+        context
+    );
 }
 
 } // namespace minillm::ops
