@@ -191,3 +191,215 @@ add_test(
     NAME rope_softmax_test
     COMMAND test_rope_softmax
 )
+
+# 原生 GEMV
+target_sources(minillm_runtime PRIVATE
+    src/operators/gemv.cu
+)
+
+# 原生 GEMV 测试
+add_executable(test_gemv
+    tests/test_gemv.cu
+)
+
+target_link_libraries(test_gemv PRIVATE
+    minillm_runtime
+)
+
+add_test(
+    NAME gemv_test
+    COMMAND test_gemv
+)
+
+# 原生 GEMM
+target_sources(minillm_runtime PRIVATE
+    src/operators/gemm.cu
+)
+
+# 原生 GEMM 测试
+add_executable(test_gemm
+    tests/test_gemm.cu
+)
+
+target_link_libraries(test_gemm PRIVATE
+    minillm_runtime
+)
+
+add_test(
+    NAME gemm_test
+    COMMAND test_gemm
+)
+
+# 原生 Prefill Attention
+target_sources(minillm_runtime PRIVATE
+    src/operators/prefill_attention.cu
+)
+
+# 原生 Prefill Attention 测试
+add_executable(test_prefill_attention
+    tests/test_prefill_attention.cu
+)
+
+target_link_libraries(test_prefill_attention PRIVATE
+    minillm_runtime
+)
+
+add_test(
+    NAME prefill_attention_test
+    COMMAND test_prefill_attention
+)
+
+# 原生 Decode Attention
+target_sources(minillm_runtime PRIVATE
+    src/operators/decode_attention.cu
+)
+
+# 原生 Decode Attention 测试
+add_executable(test_decode_attention
+    tests/test_decode_attention.cu
+)
+
+target_link_libraries(test_decode_attention PRIVATE
+    minillm_runtime
+)
+
+add_test(
+    NAME decode_attention_test
+    COMMAND test_decode_attention
+)
+
+# 原生算子联合测试
+add_executable(test_native_pipeline
+    tests/test_native_pipeline.cu
+)
+
+target_link_libraries(test_native_pipeline PRIVATE
+    minillm_runtime
+)
+
+add_test(
+    NAME native_pipeline_test
+    COMMAND test_native_pipeline
+)
+
+# TASK017: ModelConfig
+find_package(nlohmann_json REQUIRED)
+
+target_sources(minillm_runtime PRIVATE
+    src/model_config.cpp
+)
+
+target_link_libraries(minillm_runtime PRIVATE
+    nlohmann_json::nlohmann_json
+)
+
+if(BUILD_TESTING)
+    add_executable(test_model_config
+        tests/test_model_config.cpp
+    )
+
+    target_link_libraries(test_model_config PRIVATE
+        minillm_runtime
+    )
+endif()
+
+# TASK017: Safetensors Reader
+target_sources(minillm_runtime PRIVATE
+    src/safetensors_reader.cpp
+)
+
+if(BUILD_TESTING)
+    add_executable(test_safetensors_reader
+        tests/test_safetensors_reader.cpp
+    )
+
+    target_link_libraries(test_safetensors_reader PRIVATE
+        minillm_runtime
+        nlohmann_json::nlohmann_json
+    )
+endif()
+
+# TASK017: ModelWeights
+target_sources(minillm_runtime PRIVATE
+    src/model_weights.cpp
+)
+
+if(BUILD_TESTING)
+    add_executable(test_model_weights
+        tests/test_model_weights.cpp
+    )
+
+    target_link_libraries(test_model_weights PRIVATE
+        minillm_runtime
+    )
+endif()
+
+# TASK018: Basic operators
+target_sources(minillm_runtime PRIVATE
+    src/operators/basic_ops.cu
+)
+
+if(BUILD_TESTING)
+    add_executable(test_basic_ops
+        tests/test_basic_ops.cu
+    )
+
+    target_link_libraries(test_basic_ops PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME basic_ops_test
+        COMMAND test_basic_ops --full
+    )
+endif()
+
+# TASK018: Layout conversion
+target_sources(minillm_runtime PRIVATE
+    src/operators/layout.cu
+)
+
+if(BUILD_TESTING)
+    add_executable(test_layout
+        tests/test_layout.cu
+    )
+
+    target_link_libraries(test_layout PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME layout_test
+        COMMAND test_layout --full
+    )
+endif()
+
+# TASK018: RoPE Table
+target_sources(minillm_runtime PRIVATE
+    src/rope_table.cu
+)
+
+if(BUILD_TESTING)
+    add_executable(test_rope_table
+        tests/test_rope_table.cu
+    )
+
+    target_link_libraries(test_rope_table PRIVATE
+        minillm_runtime
+    )
+endif()
+
+# TASK018: KV Cache
+target_sources(minillm_runtime PRIVATE
+    src/kv_cache.cu
+)
+
+if(BUILD_TESTING)
+    add_executable(test_kv_cache
+        tests/test_kv_cache.cu
+    )
+
+    target_link_libraries(test_kv_cache PRIVATE
+        minillm_runtime
+    )
+endif()
