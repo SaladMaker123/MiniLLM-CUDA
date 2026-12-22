@@ -503,3 +503,115 @@ if(BUILD_TESTING)
         COMMAND test_decoder_layer --full
     )
 endif()
+
+
+# TASK020: Native Model
+target_sources(minillm_runtime PRIVATE
+    src/model.cpp
+)
+
+if(BUILD_TESTING)
+    add_executable(test_model
+        tests/test_model.cu
+    )
+
+    target_link_libraries(test_model PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME native_model_test
+        COMMAND test_model --full
+    )
+endif()
+
+
+# TASK020: Greedy Generation
+target_sources(minillm_runtime PRIVATE
+    src/generation.cu
+)
+
+if(BUILD_TESTING)
+    add_executable(test_generation
+        tests/test_generation.cu
+    )
+
+    target_link_libraries(test_generation PRIVATE
+        minillm_runtime
+    )
+
+    add_test(
+        NAME native_generation_test
+        COMMAND test_generation --full
+    )
+endif()
+
+# TASK021: Native Tokenizer
+option(
+    MINILLM_ENABLE_TOKENIZER
+    "Build native tokenizer support"
+    OFF
+)
+
+if(MINILLM_ENABLE_TOKENIZER)
+
+    set(
+        MINILLM_TOKENIZERS_CPP_DIR
+        "${CMAKE_CURRENT_SOURCE_DIR}/../.cache/tokenizers-cpp"
+        CACHE PATH
+        "Path to tokenizers-cpp"
+    )
+
+    if(NOT EXISTS "${MINILLM_TOKENIZERS_CPP_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR "tokenizers-cpp not found")
+    endif()
+
+    add_subdirectory(
+        "${MINILLM_TOKENIZERS_CPP_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/third_party/tokenizers-cpp"
+        EXCLUDE_FROM_ALL
+    )
+
+    add_library(minillm_tokenizer STATIC
+        src/tokenizer.cpp
+    )
+
+    target_include_directories(
+        minillm_tokenizer PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+
+    target_link_libraries(
+        minillm_tokenizer PRIVATE
+        tokenizers_cpp
+        nlohmann_json::nlohmann_json
+    )
+
+    if(BUILD_TESTING)
+        add_executable(test_tokenizer
+            tests/test_tokenizer.cpp
+        )
+
+        target_link_libraries(test_tokenizer PRIVATE
+            minillm_tokenizer
+            nlohmann_json::nlohmann_json
+        )
+    endif()
+
+endif()
+
+# TASK021: Native Text Inference
+if(MINILLM_ENABLE_TOKENIZER)
+
+    add_executable(minillm_infer
+        src/infer_main.cpp
+    )
+
+    target_link_libraries(
+        minillm_infer PRIVATE
+        minillm_runtime
+        minillm_tokenizer
+        nlohmann_json::nlohmann_json
+    )
+
+endif()
