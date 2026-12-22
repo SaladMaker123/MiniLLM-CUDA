@@ -345,6 +345,7 @@ safe_install \
     ninja-build \
     git \
     wget \
+    curl \
     ca-certificates \
     psmisc \
     python3 \

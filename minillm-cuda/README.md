@@ -1,100 +1,70 @@
-# MiniLLM-CUDA — 推理工程
+# MiniLLM-CUDA — PyTorch 推理版本
 
-基于 PyTorch 和 Transformers 的 Qwen2.5 推理工程，
-通过 PyTorch C++ Extension 接入自研 CUDA 算子。
+基于 PyTorch 和 Transformers 的 Qwen2.5-0.5B-Instruct FP16 推理实现，
+通过 PyTorch C++ Extension 集成自研 CUDA 算子。
 
-完整项目介绍及算子性能见[项目总 README](../README.md)。
+该版本同时作为原生 C++ 推理引擎的性能对照后端。
 
-## 1. 开发环境
+完整项目介绍及最终性能成果见[项目总 README](../README.md)。
+
+## 1. 核心实现
+
+调用链路：
+
+    Python → C++ Binding → CUDA Launcher → CUDA Kernel
+
+- 自研 RMSNorm、SwiGLU、RoPE、Softmax、GEMV、GEMM。
+- 自研 Prefill Attention 和 Decode Attention。
+- 完整24层 Transformer、GQA、Embedding 及 LM Head。
+- Dynamic KV Cache、完整 Prefill / Cached Decode。
+- Batch 推理、Greedy Decoding 和 EOS 结束控制。
+- CUDA Stream、模板参数调优及 Kernel 形状分派。
+
+PyTorch 负责模型组织与基础 Tensor 操作。
+Dynamic KV Cache 在 Decode 阶段通过 torch.cat 追加新 K/V。
+
+原生 C++ 版本进一步使用固定容量 KV Cache 和 Workspace 复用，
+减少重复分配与历史数据复制。
+
+## 2. 实验环境
 
 | 项目 | 配置 |
 |---|---|
-| GPU | RTX 5070 Ti（SM120） |
-| OS | Ubuntu 22.04 |
-| CUDA | 13.0.3 |
-| Python | 3.10.12 |
+| GPU | RTX 5070 Ti，SM120 |
+| CUDA | 13.0 |
 | PyTorch | 2.9.1+cu130 |
 | Transformers | 4.57.6 |
 | FlashInfer | 0.7.6 |
 | Nsight Compute | 2025.2.0 |
+| 模型 | Qwen2.5-0.5B-Instruct |
+| 推理精度 | FP16 |
 
-## 2. CUDA 扩展
+## 3. 历史性能成果
 
-统一调用链路：
+在此前独立测试环境中，相比 Hugging Face + PyTorch SDPA：
 
-Python → C++ Binding → CUDA Launcher → CUDA Kernel
+| 指标 | 性能成果 |
+|---|---:|
+| 端到端最高加速 | 2.648× |
+| Decode 最高加速 | 2.671× |
+| TTFT 最高加速 | 2.331× |
+| Batch=1 最高吞吐量 | 404.73 tokens/s |
+| Batch=4 聚合吞吐量 | 1086.93 tokens/s |
 
-已完成算子：
+该组历史结果与原生 C++ 三后端统一测试属于不同测试环境，
+不进行跨环境加速比计算。
 
-- Vector Add
-- RMSNorm
-- SwiGLU
-- RoPE
-- Softmax
-- GEMV
-- GEMM
+历史模型权重版本哈希未记录。
 
-支持自定义 CUDA Stream、张量合法性检查、
-多版本性能对照、模板参数调优及自动形状分派。
+## 4. 正确性与性能验证
 
-各算子源码及实验报告保存在上级 operators 目录。
-
-## 3. 模型推理基线
-
-模型：Qwen2.5-0.5B-Instruct。
-
-推理精度：FP16。
-
-Attention Backend：SDPA。
-
-KV Cache：开启。
-
-Batch Size=1，输入 37 Token，
-固定输出 128 Token，预热 2 次，测试 5 次。
-
-| 性能指标 | 平均值 | 标准差 |
-|---|---:|---:|
-| TTFT（首词元延迟） | 24.751 ms | 0.154 ms |
-| TPOT（每输出词元耗时） | 22.311 ms/token | 0.344 ms/token |
-| 总生成延迟 | 2.859 s | 0.044 s |
-| 整体吞吐量 | 44.785 tokens/s | 0.673 tokens/s |
-| 解码吞吐量 | 44.829 tokens/s | 0.680 tokens/s |
-| 峰值显存分配量 | 0.943 GiB | - |
-
-测试采用 Streamer 记录 Token 生成时刻，
-包含框架调度、Kernel 启动及 Token 回传开销，
-不包含模型加载及分词时间。
-
-模型权重版本哈希尚未记录。
-
-## 4. 性能验证
-
-- PyTorch、cuBLAS、FlashInfer、OneFlow 性能对照。
-- CUDA Event 与 CUDA Graph 性能测试。
+- PyTorch、cuBLAS、FlashInfer、OneFlow 参考对比。
+- 常规输入、非整除边界、非对齐地址及非法输入验证。
+- CUDA Event、CUDA Graph 性能测试。
 - Nsight Compute 硬件指标分析。
-- Compute Sanitizer 内存访问与同步检查。
-- 非整除边界、非对齐地址及非法输入验证。
+- Compute Sanitizer 内存访问、数据竞争及同步检查。
+- 完整模型、KV Cache 和生成逻辑验证。
 
-GEMM 支持三种 Benchmark 模式：
+各算子优化过程详见 [operators](../operators/)。
 
-| 模式 | 缓存策略 |
-|---|---|
-| Warm Event | 不主动驱逐缓存 |
-| Warm Graph | 不主动驱逐缓存 |
-| Cold Event | 每次计时前驱逐 L2 Cache |
-
-历史算子的性能数据采用各自实验报告中的测试条件。
-
-端到端模型推理不主动清理算子之间的 L2 Cache。
-
-## 5. 当前开发阶段
-
-TASK001～TASK009 已完成。
-
-TASK010 已完成 V0 非融合基线，正在进行 FlashAttention 优化。
-
-当前处于基础推理算子开发阶段，
-尚未完成全部算子的模型内部替换。
-
-后续完成 Prefill Attention、Decode Attention，
-再进行完整模型集成与端到端性能验证。
+实验复现方法详见[实验复现指南](../benchmarks/README.md)。

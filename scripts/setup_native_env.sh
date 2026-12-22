@@ -123,4 +123,41 @@ echo "========== NATIVE CLI =========="
 
 native/build/minillm_infer --help
 
+
+echo "========== NATIVE TEXT GENERATION SMOKE =========="
+
+SMOKE_JSON="$(native/build/minillm_infer \
+    --model-dir "$MODEL_DIR" \
+    --prompt "What is CUDA?" \
+    --max-new-tokens 2 \
+    --ignore-eos \
+    --json)"
+
+printf '%s\n' "$SMOKE_JSON"
+
+printf '%s\n' "$SMOKE_JSON" | python -c '
+import json
+import sys
+
+result = json.load(sys.stdin)
+
+if result["generated_tokens"] != 2 or len(result["output_ids"]) != 2:
+    raise SystemExit("[FAIL] Native text generation smoke test")
+
+print("[PASS] Native text generation smoke test")
+'
+
+echo "========== RUNTIME DEPENDENCIES =========="
+
+DEPENDENCIES="$(ldd native/build/minillm_infer)"
+
+printf '%s\n' "$DEPENDENCIES"
+
+if grep -Ei 'libtorch|libpython|libc10|not found' <<< "$DEPENDENCIES"; then
+    echo "[FAIL] Unexpected runtime dependency"
+    exit 1
+fi
+
+echo "[PASS] No PyTorch or Python runtime dependency"
+
 echo "========== NATIVE ENVIRONMENT READY =========="
