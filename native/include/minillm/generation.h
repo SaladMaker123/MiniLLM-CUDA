@@ -16,6 +16,12 @@ struct GenerationOptions {
     int64_t padTokenId = -1;
 };
 
+// 可选的端到端性能计时
+struct GenerationTiming {
+    double ttftMs = 0.0;
+    double totalMs = 0.0;
+};
+
 class GreedyGenerator {
 public:
     GreedyGenerator(
@@ -32,7 +38,9 @@ public:
     // 输入：CPU INT64 [B,S]
     // 输出：CPU INT64 [B,实际生成长度]
     // 不包含原始 Prompt
-    Tensor generate(const Tensor& inputIds);
+    Tensor generate(
+        const Tensor& inputIds,
+        GenerationTiming* timing = nullptr);
 
     int64_t seqLen() const noexcept;
 

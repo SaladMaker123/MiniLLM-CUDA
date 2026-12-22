@@ -615,3 +615,14 @@ if(MINILLM_ENABLE_TOKENIZER)
     )
 
 endif()
+
+# TASK022: Native Generation Benchmark
+
+add_executable(benchmark_native_generation
+    benchmarks/benchmark_native_generation.cpp
+)
+
+target_link_libraries(
+    benchmark_native_generation PRIVATE
+    minillm_runtime
+)

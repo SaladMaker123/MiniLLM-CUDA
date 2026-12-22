@@ -202,7 +202,26 @@ void runCase(
     // 重复执行，验证缓存及 Workspace 可复用
     for (int repeat = 0; repeat < 2; ++repeat) {
 
-        Tensor output = generator.generate(ids);
+        GenerationTiming timing;
+
+        Tensor output = generator.generate(
+            ids,
+            repeat == 1 ? &timing : nullptr);
+
+        if (repeat == 1) {
+            if (expectedLength == 0) {
+                check(
+                    timing.ttftMs == 0.0 &&
+                    timing.totalMs == 0.0,
+                    "Invalid empty generation timing");
+            }
+            else {
+                check(
+                    timing.ttftMs > 0.0 &&
+                    timing.totalMs >= timing.ttftMs,
+                    "Invalid generation timing");
+            }
+        }
 
         compareIds(
             output,

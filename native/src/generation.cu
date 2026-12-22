@@ -5,6 +5,7 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <stdexcept>
 #include <utility>
@@ -187,8 +188,16 @@ GreedyGenerator::GreedyGenerator(
 // ============================================================
 
 Tensor GreedyGenerator::generate(
-    const Tensor& inputIds)
+    const Tensor& inputIds,
+    GenerationTiming* timing)
 {
+    using Clock = std::chrono::steady_clock;
+
+    Clock::time_point timingStart;
+
+    if (timing != nullptr) {
+        *timing = GenerationTiming{};
+    }
     const int64_t B = batchSize_;
     const int64_t S = promptLength_;
     const int64_t T = options_.maxNewTokens;
@@ -252,6 +261,12 @@ Tensor GreedyGenerator::generate(
     // 2. Prefill
     // ========================================================
 
+    // 输入上传不包含在模型性能计时中
+    if (timing != nullptr) {
+        ctx.synchronize();
+        timingStart = Clock::now();
+    }
+
     const Tensor* logits =
         &session_.prefill(promptIds_);
 
@@ -302,6 +317,16 @@ Tensor GreedyGenerator::generate(
 
         ++generatedCount;
 
+        // 第一个生成 Token 已在 GPU 上准备完成
+        if (timing != nullptr && generatedCount == 1) {
+            ctx.synchronize();
+
+            timing->ttftMs =
+                std::chrono::duration<double, std::milli>(
+                    Clock::now() - timingStart
+                ).count();
+        }
+
         // 最后一个 Token 无需继续 Decode
         if (generatedCount == T) {
             break;
@@ -334,6 +359,14 @@ Tensor GreedyGenerator::generate(
     // ========================================================
 
     ctx.synchronize();
+
+    // 最终结果回传不包含在模型性能计时中
+    if (timing != nullptr) {
+        timing->totalMs =
+            std::chrono::duration<double, std::milli>(
+                Clock::now() - timingStart
+            ).count();
+    }
 
     Tensor result(
         {B, generatedCount},
